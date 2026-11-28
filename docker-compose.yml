@@ -1,0 +1,53 @@
+# PROYECTO: PAPELERIA
+# Archivo: docker-compose.yml
+
+# OBJETIVO:
+# Crear  una  base  de  datos  PostgreSQL  nueva  y  ejecutar  automaticamente el archivo papeleria.sql.
+#
+# No se utiliza un volumen persistente para los datos, al eliminar el contenedor, los datos se eliminan con el.
+
+services:
+
+  # Servicio encargado de ejecutar PostgreSQL
+  base_datos:
+
+    # Imagen oficial de PostgreSQL version 16
+    image: postgres:16
+
+    # Nombre del contenedor
+    container_name: papeleria_db
+
+    # Configuracion inicial de PostgreSQL
+    environment:
+
+      # Usuario administrador inicial superusuario digamos
+      POSTGRES_USER: danim
+
+      # Contrasena  del  administrador superusuario digamos
+      POSTGRES_PASSWORD: danim123
+
+      # Base de datos que se creara automaticamente
+      POSTGRES_DB: papeleria
+
+    # Puerto de conexion:
+    # 5434 = puerto de acceso desde Windows
+    # 5432 = puerto  interno  de PostgreSQL, no uso este por que ya lo tengo ocupado
+    ports:
+      - "5434:5432"
+
+    # Archivo  SQL  que  se  ejecutara  al  inicializar PostgreSQL por primera vez.
+    # El archivo debe estar junto a docker-compose.yml. Se monta como solo lectura.
+    volumes:
+      - type: bind
+        source: ./papeleria.sql
+        target: /docker-entrypoint-initdb.d/01_papeleria.sql
+        read_only: true
+        bind:
+          create_host_path: false
+
+    # Compobación de  que PostgreSQL este listo para aceptar conexiones.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U danim -d papeleria"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
