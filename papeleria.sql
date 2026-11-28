@@ -533,23 +533,3 @@ ALTER ROLE user_ventas SET search_path = ventas;
 ALTER ROLE user_compras SET search_path = compras;
 ALTER ROLE user_personal SET search_path = personal;
 ALTER ROLE user_clientes SET search_path = clientes;
-
--- Matriz de permisos: que puede hacer cada usuario en cada tabla
-SELECT usuario, esquema, tabla,
-       consultar AS "SELECT", insertar AS "INSERT", actualizar AS "UPDATE", eliminar AS "DELETE"
-FROM (
-    SELECT r.rolname AS usuario,
-           t.table_schema AS esquema,
-           t.table_name   AS tabla,
-           CASE WHEN has_table_privilege(r.rolname, t.table_schema||'.'||t.table_name, 'SELECT') THEN 'SI' ELSE 'NO' END AS consultar,
-           CASE WHEN has_table_privilege(r.rolname, t.table_schema||'.'||t.table_name, 'INSERT') THEN 'SI' ELSE 'NO' END AS insertar,
-           CASE WHEN has_table_privilege(r.rolname, t.table_schema||'.'||t.table_name, 'UPDATE') THEN 'SI' ELSE 'NO' END AS actualizar,
-           CASE WHEN has_table_privilege(r.rolname, t.table_schema||'.'||t.table_name, 'DELETE') THEN 'SI' ELSE 'NO' END AS eliminar
-    FROM pg_roles r
-    CROSS JOIN information_schema.tables t
-    WHERE r.rolname LIKE 'user\_%'
-      AND t.table_schema IN ('inventario','ventas','compras','personal','clientes')
-      AND t.table_type = 'BASE TABLE'
-) x
-WHERE 'SI' IN (consultar, insertar, actualizar, eliminar)
-ORDER BY usuario, esquema, tabla;
